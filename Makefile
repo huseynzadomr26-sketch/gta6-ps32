@@ -1,66 +1,48 @@
 .SUFFIXES:
 
 ifeq ($(strip $(PSL1GHT)),)
-$(error "Please set PSL1GHT in your environment. export PSL1GHT=<path to>/psl1ght")
+$(error "Please set PSL1GHT in your environment")
 endif
 
-include $(PSL1GHT)/ppu_rules
+PORTLIBS	?= $(PS3DEV)/portlibs/ppu
+
+CC		:= ppu-gcc
+CXX		:= ppu-g++
+LD		:= ppu-gcc
+AS		:= ppu-as
+AR		:= ppu-ar
+OBJCOPY		:= ppu-objcopy
 
 TARGET		:= gta6_ps3
-BUILD		:= build
-SOURCES		:= source
-INCLUDES	:= include
-DATA		:= data
-
 TITLE_ID	:= GTA600001
 CONTENTID	:= UP0001-$(TITLE_ID)_00-0000000000000001
 
-CFLAGS		:= -g -O2 -Wall -ffunction-sections -fdata-sections $(MACHDEP) $(INCLUDE)
-CXXFLAGS	:= $(CFLAGS)
-LDFLAGS		:= $(MACHDEP) -Wl,-Map,$(notdir $@).map
-
+CFLAGS		:= -O2 -Wall -mhard-float -ffunction-sections -fdata-sections \
+		   -Iinclude -I$(PSL1GHT)/ppu/include -I$(PORTLIBS)/include
+LDFLAGS		:= -mhard-float -L$(PSL1GHT)/ppu/lib -L$(PORTLIBS)/lib
 LIBS		:= -ltiny3d -lio -lsysutil -lsysmodule -lrsx -lgcm_sys -lm
 
-LIBDIRS		:= $(PORTLIBS) $(PSL1GHT)/ppu
+OBJS		:= build/main.o
 
-ifneq ($(BUILD),$(notdir $(CURDIR)))
+.PHONY: all clean pkg
 
-export OUTPUT	:= $(CURDIR)/$(TARGET)
-export VPATH	:= $(foreach dir,$(SOURCES),$(CURDIR)/$(dir))
-export DEPSDIR	:= $(CURDIR)/$(BUILD)
+all: $(TARGET).elf
 
-CFILES		:= $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
-export OFILES	:= $(CFILES:.c=.o)
+build/main.o: source/main.c include/assets_data.h
+	@mkdir -p build
+	$(CC) $(CFLAGS) -c $< -o $@
 
-export INCLUDE	:= $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
-		   $(foreach dir,$(LIBDIRS),-I$(dir)/include) \
-		   -I$(CURDIR)/$(BUILD)
-
-export LIBPATHS	:= $(foreach dir,$(LIBDIRS),-L$(dir)/lib)
-
-.PHONY: $(BUILD) clean pkg all
-
-all: $(BUILD)
-
-$(BUILD):
-	@[ -d $@ ] || mkdir -p $@
-	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile
+$(TARGET).elf: $(OBJS)
+	$(LD) $(LDFLAGS) $(OBJS) $(LIBS) -o $@
 
 clean:
-	@echo Clean...
-	@rm -rf $(BUILD) $(TARGET).elf $(TARGET).pkg
+	rm -rf build $(TARGET).elf $(TARGET).pkg
 
-pkg: $(BUILD)
-	@rm -rf $(BUILD)/pkg
-	@mkdir -p $(BUILD)/pkg/USRDIR
-	@cp pkgfiles/PARAM.SFO $(BUILD)/pkg/PARAM.SFO
-	@cp pkgfiles/ICON0.PNG $(BUILD)/pkg/ICON0.PNG
-	make_self_npdrm $(TARGET).elf $(BUILD)/pkg/USRDIR/EBOOT.BIN $(CONTENTID)
-	pkg.py --contentid $(CONTENTID) $(BUILD)/pkg/ $(TARGET).pkg
-	@ls -lh $(BUILD)/pkg/PARAM.SFO $(BUILD)/pkg/ICON0.PNG $(BUILD)/pkg/USRDIR/EBOOT.BIN $(TARGET).pkg
-
-else
-
-$(OUTPUT).elf: $(OFILES)
-
-endif
+pkg: $(TARGET).elf
+	rm -rf build/pkg
+	mkdir -p build/pkg/USRDIR
+	cp pkgfiles/PARAM.SFO build/pkg/PARAM.SFO
+	cp pkgfiles/ICON0.PNG build/pkg/ICON0.PNG
+	make_self_npdrm $(TARGET).elf build/pkg/USRDIR/EBOOT.BIN $(CONTENTID)
+	pkg.py --contentid $(CONTENTID) build/pkg/ $(TARGET).pkg
+	ls -lh build/pkg/PARAM.SFO build/pkg/ICON0.PNG build/pkg/USRDIR/EBOOT.BIN $(TARGET).pkg
