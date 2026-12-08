@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<sfo>
+  <value name="APP_VER" type="string" max_len="8">01.00</value>
+  <value name="ATTRIBUTE" type="integer">0</value>
+  <value name="BOOTABLE" type="integer">1</value>
+  <value name="CATEGORY" type="string" max_len="4">HG</value>
+  <value name="PARENTAL_LEVEL" type="integer">0</value>
+  <value name="PS3_SYSTEM_VER" type="string" max_len="8">03.4000</value>
+  <value name="RESOLUTION" type="integer">63</value>
+  <value name="SOUND_FORMAT" type="integer">279</value>
+  <value name="TITLE" type="string" max_len="128">GTA 6</value>
+  <value name="TITLE_ID" type="string" max_len="12">GTA600001</value>
+  <value name="VERSION" type="string" max_len="8">01.00</value>
+</sfo>
