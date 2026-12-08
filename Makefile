@@ -4,22 +4,16 @@ ifeq ($(strip $(PSL1GHT)),)
 $(error "Please set PSL1GHT in your environment")
 endif
 
-PORTLIBS	?= $(PS3DEV)/portlibs/ppu
+include $(PSL1GHT)/ppu_rules
 
-CC		:= ppu-gcc
-CXX		:= ppu-g++
 LD		:= ppu-gcc
-AS		:= ppu-as
-AR		:= ppu-ar
-OBJCOPY		:= ppu-objcopy
 
 TARGET		:= gta6_ps3
 TITLE_ID	:= GTA600001
 CONTENTID	:= UP0001-$(TITLE_ID)_00-0000000000000001
 
-CFLAGS		:= -O2 -Wall -mcpu=cell -mhard-float -mminimal-toc -D__PSL1GHT__ -ffunction-sections -fdata-sections \
-		   -I. -I$(PSL1GHT)/ppu/include -I$(PORTLIBS)/include
-LDFLAGS		:= -mcpu=cell -mhard-float -L$(PSL1GHT)/ppu/lib -L$(PORTLIBS)/lib
+CFLAGS		:= -O2 -Wall $(MACHDEP) -I. -I$(PSL1GHT)/ppu/include -I$(PORTLIBS)/include
+LDFLAGS		:= $(MACHDEP) -L$(PSL1GHT)/ppu/lib -L$(PORTLIBS)/lib
 LIBS		:= -ltiny3d -lio -lsysutil -lsysmodule -lrsx -lgcm_sys -lm
 
 OBJS		:= build/main.o
