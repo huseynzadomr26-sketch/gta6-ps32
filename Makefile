@@ -17,9 +17,9 @@ TARGET		:= gta6_ps3
 TITLE_ID	:= GTA600001
 CONTENTID	:= UP0001-$(TITLE_ID)_00-0000000000000001
 
-CFLAGS		:= -O2 -Wall -mhard-float -ffunction-sections -fdata-sections \
+CFLAGS		:= -O2 -Wall -mcpu=cell -mhard-float -mminimal-toc -D__PSL1GHT__ -ffunction-sections -fdata-sections \
 		   -I. -I$(PSL1GHT)/ppu/include -I$(PORTLIBS)/include
-LDFLAGS		:= -mhard-float -L$(PSL1GHT)/ppu/lib -L$(PORTLIBS)/lib
+LDFLAGS		:= -mcpu=cell -mhard-float -L$(PSL1GHT)/ppu/lib -L$(PORTLIBS)/lib
 LIBS		:= -ltiny3d -lio -lsysutil -lsysmodule -lrsx -lgcm_sys -lm
 
 OBJS		:= build/main.o

@@ -43,20 +43,26 @@ static float lerp_angle(float a, float b, float t) {
 
 static void draw_mesh(const MeshVertex *verts, int n_verts, const uint16_t *indices, int n_tris, int use_tex) {
     (void)n_verts;
-    tiny3d_SetPolygon(TINY3D_TRIANGLES);
-    int total = n_tris * 3;
-    for (int i = 0; i < total; i++) {
-        const MeshVertex *v = &verts[indices[i]];
-        tiny3d_VertexPos(v->x, v->y, v->z);
-        if (use_tex) {
-            tiny3d_VertexFcolor(1.0f, 1.0f, 1.0f, 1.0f);
-            tiny3d_VertexTexture(v->u, v->v);
-        } else {
-            tiny3d_VertexFcolor(v->r, v->g, v->b, 1.0f);
-            tiny3d_VertexTexture(0.5f, 0.5f);
+    const int batch_tris = 200;
+    for (int t0 = 0; t0 < n_tris; t0 += batch_tris) {
+        int count = n_tris - t0;
+        if (count > batch_tris) count = batch_tris;
+        tiny3d_SetPolygon(TINY3D_TRIANGLES);
+        int start = t0 * 3;
+        int end = start + count * 3;
+        for (int i = start; i < end; i++) {
+            const MeshVertex *v = &verts[indices[i]];
+            tiny3d_VertexPos(v->x, v->y, v->z);
+            if (use_tex) {
+                tiny3d_VertexFcolor(1.0f, 1.0f, 1.0f, 1.0f);
+                tiny3d_VertexTexture(v->u, v->v);
+            } else {
+                tiny3d_VertexFcolor(v->r, v->g, v->b, 1.0f);
+                tiny3d_VertexTexture(0.5f, 0.5f);
+            }
         }
+        tiny3d_End();
     }
-    tiny3d_End();
 }
 
 static void draw_box(float cx, float cy, float cz, float sx, float sy, float sz, float r, float g, float b) {
@@ -66,7 +72,6 @@ static void draw_box(float cx, float cy, float cz, float sx, float sy, float sz,
     float z0 = cz - hz, z1 = cz + hz;
 
     tiny3d_SetPolygon(TINY3D_TRIANGLES);
-    // Top
     tiny3d_VertexPos(x0, y1, z0); tiny3d_VertexFcolor(r, g, b, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
     tiny3d_VertexPos(x0, y1, z1); tiny3d_VertexFcolor(r, g, b, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
     tiny3d_VertexPos(x1, y1, z1); tiny3d_VertexFcolor(r, g, b, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
@@ -74,7 +79,6 @@ static void draw_box(float cx, float cy, float cz, float sx, float sy, float sz,
     tiny3d_VertexPos(x1, y1, z1); tiny3d_VertexFcolor(r, g, b, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
     tiny3d_VertexPos(x1, y1, z0); tiny3d_VertexFcolor(r, g, b, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
 
-    // Front (+Z)
     float fr = r * 0.85f, fg = g * 0.85f, fb = b * 0.85f;
     tiny3d_VertexPos(x0, y0, z1); tiny3d_VertexFcolor(fr, fg, fb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
     tiny3d_VertexPos(x1, y0, z1); tiny3d_VertexFcolor(fr, fg, fb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
@@ -83,7 +87,6 @@ static void draw_box(float cx, float cy, float cz, float sx, float sy, float sz,
     tiny3d_VertexPos(x1, y1, z1); tiny3d_VertexFcolor(fr, fg, fb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
     tiny3d_VertexPos(x0, y1, z1); tiny3d_VertexFcolor(fr, fg, fb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
 
-    // Back (-Z)
     tiny3d_VertexPos(x1, y0, z0); tiny3d_VertexFcolor(fr, fg, fb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
     tiny3d_VertexPos(x0, y0, z0); tiny3d_VertexFcolor(fr, fg, fb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
     tiny3d_VertexPos(x0, y1, z0); tiny3d_VertexFcolor(fr, fg, fb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
@@ -91,7 +94,6 @@ static void draw_box(float cx, float cy, float cz, float sx, float sy, float sz,
     tiny3d_VertexPos(x0, y1, z0); tiny3d_VertexFcolor(fr, fg, fb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
     tiny3d_VertexPos(x1, y1, z0); tiny3d_VertexFcolor(fr, fg, fb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
 
-    // Right (+X)
     float sr = r * 0.70f, sg = g * 0.70f, sb = b * 0.70f;
     tiny3d_VertexPos(x1, y0, z1); tiny3d_VertexFcolor(sr, sg, sb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
     tiny3d_VertexPos(x1, y0, z0); tiny3d_VertexFcolor(sr, sg, sb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
@@ -100,7 +102,6 @@ static void draw_box(float cx, float cy, float cz, float sx, float sy, float sz,
     tiny3d_VertexPos(x1, y1, z0); tiny3d_VertexFcolor(sr, sg, sb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
     tiny3d_VertexPos(x1, y1, z1); tiny3d_VertexFcolor(sr, sg, sb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
 
-    // Left (-X)
     tiny3d_VertexPos(x0, y0, z0); tiny3d_VertexFcolor(sr, sg, sb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
     tiny3d_VertexPos(x0, y0, z1); tiny3d_VertexFcolor(sr, sg, sb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
     tiny3d_VertexPos(x0, y1, z1); tiny3d_VertexFcolor(sr, sg, sb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
@@ -127,11 +128,13 @@ static void draw_world_ground(void) {
 }
 
 int main(void) {
-    tiny3d_Init(4 * 1024 * 1024);
+    tiny3d_Init(2 * 1024 * 1024);
     ioPadInit(7);
     sysUtilRegisterCallback(0, sys_callback, NULL);
 
-    // Upload Car Texture (256x256 A8R8G8B8)
+    tiny3d_Clear(0xff1e2842, TINY3D_CLEAR_ALL);
+    tiny3d_Flip();
+
     uint32_t *car_tex_mem = (uint32_t *)tiny3d_AllocTexture(CAR_TEX_W * CAR_TEX_H * 4);
     uint32_t car_tex_off = 0;
     if (car_tex_mem) {
@@ -139,7 +142,6 @@ int main(void) {
         car_tex_off = tiny3d_TextureOffset(car_tex_mem);
     }
 
-    // Upload 16x16 White Texture (stride = 64 bytes, RSX-compliant)
     uint32_t *white_tex_mem = (uint32_t *)tiny3d_AllocTexture(16 * 16 * 4);
     uint32_t white_tex_off = 0;
     if (white_tex_mem) {
@@ -352,14 +354,12 @@ int main(void) {
             MatrixRotationX(cam_pitch)
         );
 
-        // 1. Ground & City Blocks
         if (white_tex_off) {
             tiny3d_SetTexture(0, white_tex_off, 16, 16, 64, TINY3D_TEX_FORMAT_A8R8G8B8, TEXTURE_LINEAR);
         }
         tiny3d_SetMatrixModelView(&view);
         draw_world_ground();
 
-        // 2. Car
         MATRIX m_car = MatrixMultiply(MatrixRotationY(car_yaw), MatrixTranslation(car_x, car_y, car_z));
         MATRIX mv_car = MatrixMultiply(m_car, view);
         tiny3d_SetMatrixModelView(&mv_car);
@@ -368,7 +368,6 @@ int main(void) {
         }
         draw_mesh(car_verts, CAR_VERTS, car_indices, CAR_TRIS, car_tex_off ? 1 : 0);
 
-        // 3. Untextured Characters & Marker
         if (white_tex_off) {
             tiny3d_SetTexture(0, white_tex_off, 16, 16, 64, TINY3D_TEX_FORMAT_A8R8G8B8, TEXTURE_LINEAR);
         }
