@@ -111,18 +111,13 @@ static void draw_box(float cx, float cy, float cz, float sx, float sy, float sz,
 }
 
 static void draw_world_ground(void) {
-    // Main asphalt ground
     draw_box(0.0f, -0.25f, 0.0f, 160.0f, 0.5f, 160.0f, 0.22f, 0.24f, 0.28f);
-    // Main road strip
     draw_box(-8.0f, 0.01f, 0.0f, 10.0f, 0.02f, 150.0f, 0.14f, 0.15f, 0.18f);
-    // Dashed center line
     for (int z = -70; z <= 70; z += 10) {
         draw_box(-8.0f, 0.025f, (float)z, 0.35f, 0.02f, 4.5f, 0.92f, 0.78f, 0.20f);
     }
-    // Cross road
     draw_box(0.0f, 0.012f, 0.0f, 150.0f, 0.02f, 10.0f, 0.14f, 0.15f, 0.18f);
 
-    // Stylized Vice/Miami city blocks around perimeter
     draw_box(24.0f, 8.0f, -24.0f, 14.0f, 16.0f, 14.0f, 0.85f, 0.45f, 0.55f);
     draw_box(24.0f, 12.0f, 22.0f, 12.0f, 24.0f, 12.0f, 0.35f, 0.72f, 0.82f);
     draw_box(-30.0f, 10.0f, -28.0f, 16.0f, 20.0f, 14.0f, 0.90f, 0.72f, 0.45f);
@@ -132,21 +127,26 @@ static void draw_world_ground(void) {
 }
 
 int main(void) {
-    tiny3d_Init(1024 * 1024);
+    tiny3d_Init(4 * 1024 * 1024);
     ioPadInit(7);
     sysUtilRegisterCallback(0, sys_callback, NULL);
 
     // Upload Car Texture (256x256 A8R8G8B8)
     uint32_t *car_tex_mem = (uint32_t *)tiny3d_AllocTexture(CAR_TEX_W * CAR_TEX_H * 4);
-    memcpy(car_tex_mem, car_tex_argb, CAR_TEX_W * CAR_TEX_H * 4);
-    uint32_t car_tex_off = tiny3d_TextureOffset(car_tex_mem);
+    uint32_t car_tex_off = 0;
+    if (car_tex_mem) {
+        memcpy(car_tex_mem, car_tex_argb, CAR_TEX_W * CAR_TEX_H * 4);
+        car_tex_off = tiny3d_TextureOffset(car_tex_mem);
+    }
 
-    // Upload 1x1 White Texture for untextured meshes
-    uint32_t *white_tex_mem = (uint32_t *)tiny3d_AllocTexture(16);
-    white_tex_mem[0] = 0xFFFFFFFFU;
-    uint32_t white_tex_off = tiny3d_TextureOffset(white_tex_mem);
+    // Upload 16x16 White Texture (stride = 64 bytes, RSX-compliant)
+    uint32_t *white_tex_mem = (uint32_t *)tiny3d_AllocTexture(16 * 16 * 4);
+    uint32_t white_tex_off = 0;
+    if (white_tex_mem) {
+        for (int i = 0; i < 16 * 16; i++) white_tex_mem[i] = 0xFFFFFFFFU;
+        white_tex_off = tiny3d_TextureOffset(white_tex_mem);
+    }
 
-    // Game State (matching main.tscn initial positions)
     float player_x = 0.0f, player_y = 0.0f, player_z = 0.0f;
     float player_vy = 0.0f;
     float player_yaw = 0.0f;
@@ -216,7 +216,6 @@ int main(void) {
         prev_cross = btn_cross;
         time_acc += dt;
 
-        // Reset with START
         if (btn_start) {
             player_x = 0.0f; player_y = 0.0f; player_z = 0.0f; player_vy = 0.0f;
             car_x = -8.0f; car_y = 0.0f; car_z = 0.0f; car_yaw = 0.0f; car_speed = 0.0f;
@@ -224,7 +223,6 @@ int main(void) {
             cam_yaw = 0.0f; cam_pitch = 0.30f;
         }
 
-        // Right Stick Camera Orbit (DualShock 3)
         cam_yaw   -= rx * 2.4f * dt;
         cam_pitch += ry * 1.8f * dt;
         cam_pitch  = clampf(cam_pitch, -0.35f, 1.05f);
@@ -233,7 +231,6 @@ int main(void) {
         float dz_car = player_z - car_z;
         float dist_to_car = sqrtf(dx_car * dx_car + dz_car * dz_car);
 
-        // Enter / Exit Car (Triangle)
         if (tri_pressed) {
             if (!in_car && dist_to_car < 4.5f) {
                 in_car = 1;
@@ -248,7 +245,6 @@ int main(void) {
         }
 
         if (!in_car) {
-            // On-Foot Movement relative to Camera Yaw
             float sin_c = sinf(cam_yaw);
             float cos_c = cosf(cam_yaw);
             float move_x = lx * cos_c + ly * sin_c;
@@ -267,13 +263,11 @@ int main(void) {
                 player_yaw = lerp_angle(player_yaw, target_yaw, 10.0f * dt);
             }
 
-            // Jump (Cross)
             if (cross_pressed && on_ground) {
                 player_vy = 6.8f;
                 on_ground = 0;
             }
 
-            // Gravity & Floor Collision
             player_vy -= 16.0f * dt;
             player_y += player_vy * dt;
             if (player_y <= 0.0f) {
@@ -285,12 +279,10 @@ int main(void) {
             player_x = clampf(player_x, -76.0f, 76.0f);
             player_z = clampf(player_z, -76.0f, 76.0f);
 
-            // Coasting car slows down
             car_speed *= 0.96f;
             car_x += sinf(car_yaw) * car_speed * dt;
             car_z += cosf(car_yaw) * car_speed * dt;
         } else {
-            // Driving Physics
             float accel = 24.0f;
             float max_fwd = 28.0f;
             float max_rev = -10.0f;
@@ -308,12 +300,11 @@ int main(void) {
             }
 
             if (btn_cir) {
-                car_speed *= 0.90f; // Handbrake
+                car_speed *= 0.90f;
             }
 
             car_speed = clampf(car_speed, max_rev, max_fwd);
 
-            // Steering
             float target_steer = -lx * 1.15f;
             car_steer += (target_steer - car_steer) * 8.0f * dt;
             float steer_factor = clampf(fabsf(car_speed) / 6.0f, 0.0f, 1.0f);
@@ -329,20 +320,17 @@ int main(void) {
             player_y = car_y + 0.5f;
             player_z = car_z;
 
-            // Gentle camera follow when right stick is idle
             if (fabsf(rx) < 0.05f && fabsf(car_speed) > 1.0f) {
                 cam_yaw = lerp_angle(cam_yaw, car_yaw + PI_F, 2.2f * dt);
             }
         }
 
-        // Jack NPC interaction (rotates toward player when close)
         float dx_j = player_x - jack_x;
         float dz_j = player_z - jack_z;
         if (dx_j * dx_j + dz_j * dz_j < 36.0f) {
             jack_yaw += 2.0f * dt;
         }
 
-        // Render Frame
         tiny3d_Clear(0xff1e2842, TINY3D_CLEAR_ALL);
         tiny3d_Project3D();
 
@@ -364,22 +352,27 @@ int main(void) {
             MatrixRotationX(cam_pitch)
         );
 
-        // 1. Draw Ground & City Blocks (white 1x1 texture)
-        tiny3d_SetTexture(0, white_tex_off, 1, 1, 4, TINY3D_TEX_FORMAT_A8R8G8B8, TEXTURE_LINEAR);
+        // 1. Ground & City Blocks
+        if (white_tex_off) {
+            tiny3d_SetTexture(0, white_tex_off, 16, 16, 64, TINY3D_TEX_FORMAT_A8R8G8B8, TEXTURE_LINEAR);
+        }
         tiny3d_SetMatrixModelView(&view);
         draw_world_ground();
 
-        // 2. Draw Car
+        // 2. Car
         MATRIX m_car = MatrixMultiply(MatrixRotationY(car_yaw), MatrixTranslation(car_x, car_y, car_z));
         MATRIX mv_car = MatrixMultiply(m_car, view);
         tiny3d_SetMatrixModelView(&mv_car);
-        tiny3d_SetTexture(0, car_tex_off, CAR_TEX_W, CAR_TEX_H, CAR_TEX_W * 4, TINY3D_TEX_FORMAT_A8R8G8B8, TEXTURE_LINEAR);
-        draw_mesh(car_verts, CAR_VERTS, car_indices, CAR_TRIS, 1);
+        if (car_tex_off) {
+            tiny3d_SetTexture(0, car_tex_off, CAR_TEX_W, CAR_TEX_H, CAR_TEX_W * 4, TINY3D_TEX_FORMAT_A8R8G8B8, TEXTURE_LINEAR);
+        }
+        draw_mesh(car_verts, CAR_VERTS, car_indices, CAR_TRIS, car_tex_off ? 1 : 0);
 
-        // 3. Draw Untextured Characters & Marker
-        tiny3d_SetTexture(0, white_tex_off, 1, 1, 4, TINY3D_TEX_FORMAT_A8R8G8B8, TEXTURE_LINEAR);
+        // 3. Untextured Characters & Marker
+        if (white_tex_off) {
+            tiny3d_SetTexture(0, white_tex_off, 16, 16, 64, TINY3D_TEX_FORMAT_A8R8G8B8, TEXTURE_LINEAR);
+        }
 
-        // Floating yellow marker above car when player is nearby on foot
         if (!in_car && dist_to_car < 4.5f) {
             float bob = 2.6f + 0.25f * sinf(time_acc * 5.0f);
             MATRIX m_mk = MatrixTranslation(car_x, car_y + bob, car_z);
@@ -388,7 +381,6 @@ int main(void) {
             draw_box(0.0f, 0.0f, 0.0f, 0.45f, 0.45f, 0.45f, 1.0f, 0.85f, 0.10f);
         }
 
-        // Draw Player (only when on foot)
         if (!in_car) {
             MATRIX m_pl = MatrixMultiply(MatrixRotationY(player_yaw), MatrixTranslation(player_x, player_y, player_z));
             MATRIX mv_pl = MatrixMultiply(m_pl, view);
@@ -396,7 +388,6 @@ int main(void) {
             draw_mesh(player_verts, PLAYER_VERTS, player_indices, PLAYER_TRIS, 0);
         }
 
-        // Draw Jack NPC
         MATRIX m_jk = MatrixMultiply(MatrixRotationY(jack_yaw), MatrixTranslation(jack_x, jack_y, jack_z));
         MATRIX mv_jk = MatrixMultiply(m_jk, view);
         tiny3d_SetMatrixModelView(&mv_jk);
