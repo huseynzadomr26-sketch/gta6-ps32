@@ -41,9 +41,9 @@ static float lerp_angle(float a, float b, float t) {
     return a + diff * t;
 }
 
-static void draw_mesh(const MeshVertex *verts, int n_verts, const uint16_t *indices, int n_tris, int use_tex) {
+static void draw_mesh_colored(const MeshVertex *verts, int n_verts, const uint16_t *indices, int n_tris, float cr, float cg, float cb) {
     (void)n_verts;
-    const int batch_tris = 200;
+    const int batch_tris = 150;
     for (int t0 = 0; t0 < n_tris; t0 += batch_tris) {
         int count = n_tris - t0;
         if (count > batch_tris) count = batch_tris;
@@ -53,13 +53,7 @@ static void draw_mesh(const MeshVertex *verts, int n_verts, const uint16_t *indi
         for (int i = start; i < end; i++) {
             const MeshVertex *v = &verts[indices[i]];
             tiny3d_VertexPos(v->x, v->y, v->z);
-            if (use_tex) {
-                tiny3d_VertexFcolor(1.0f, 1.0f, 1.0f, 1.0f);
-                tiny3d_VertexTexture(v->u, v->v);
-            } else {
-                tiny3d_VertexFcolor(v->r, v->g, v->b, 1.0f);
-                tiny3d_VertexTexture(0.5f, 0.5f);
-            }
+            tiny3d_VertexFcolor(v->r * cr, v->g * cg, v->b * cb, 1.0f);
         }
         tiny3d_End();
     }
@@ -72,42 +66,42 @@ static void draw_box(float cx, float cy, float cz, float sx, float sy, float sz,
     float z0 = cz - hz, z1 = cz + hz;
 
     tiny3d_SetPolygon(TINY3D_TRIANGLES);
-    tiny3d_VertexPos(x0, y1, z0); tiny3d_VertexFcolor(r, g, b, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
-    tiny3d_VertexPos(x0, y1, z1); tiny3d_VertexFcolor(r, g, b, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
-    tiny3d_VertexPos(x1, y1, z1); tiny3d_VertexFcolor(r, g, b, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
-    tiny3d_VertexPos(x0, y1, z0); tiny3d_VertexFcolor(r, g, b, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
-    tiny3d_VertexPos(x1, y1, z1); tiny3d_VertexFcolor(r, g, b, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
-    tiny3d_VertexPos(x1, y1, z0); tiny3d_VertexFcolor(r, g, b, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
+    tiny3d_VertexPos(x0, y1, z0); tiny3d_VertexFcolor(r, g, b, 1.0f);
+    tiny3d_VertexPos(x0, y1, z1); tiny3d_VertexFcolor(r, g, b, 1.0f);
+    tiny3d_VertexPos(x1, y1, z1); tiny3d_VertexFcolor(r, g, b, 1.0f);
+    tiny3d_VertexPos(x0, y1, z0); tiny3d_VertexFcolor(r, g, b, 1.0f);
+    tiny3d_VertexPos(x1, y1, z1); tiny3d_VertexFcolor(r, g, b, 1.0f);
+    tiny3d_VertexPos(x1, y1, z0); tiny3d_VertexFcolor(r, g, b, 1.0f);
 
     float fr = r * 0.85f, fg = g * 0.85f, fb = b * 0.85f;
-    tiny3d_VertexPos(x0, y0, z1); tiny3d_VertexFcolor(fr, fg, fb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
-    tiny3d_VertexPos(x1, y0, z1); tiny3d_VertexFcolor(fr, fg, fb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
-    tiny3d_VertexPos(x1, y1, z1); tiny3d_VertexFcolor(fr, fg, fb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
-    tiny3d_VertexPos(x0, y0, z1); tiny3d_VertexFcolor(fr, fg, fb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
-    tiny3d_VertexPos(x1, y1, z1); tiny3d_VertexFcolor(fr, fg, fb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
-    tiny3d_VertexPos(x0, y1, z1); tiny3d_VertexFcolor(fr, fg, fb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
+    tiny3d_VertexPos(x0, y0, z1); tiny3d_VertexFcolor(fr, fg, fb, 1.0f);
+    tiny3d_VertexPos(x1, y0, z1); tiny3d_VertexFcolor(fr, fg, fb, 1.0f);
+    tiny3d_VertexPos(x1, y1, z1); tiny3d_VertexFcolor(fr, fg, fb, 1.0f);
+    tiny3d_VertexPos(x0, y0, z1); tiny3d_VertexFcolor(fr, fg, fb, 1.0f);
+    tiny3d_VertexPos(x1, y1, z1); tiny3d_VertexFcolor(fr, fg, fb, 1.0f);
+    tiny3d_VertexPos(x0, y1, z1); tiny3d_VertexFcolor(fr, fg, fb, 1.0f);
 
-    tiny3d_VertexPos(x1, y0, z0); tiny3d_VertexFcolor(fr, fg, fb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
-    tiny3d_VertexPos(x0, y0, z0); tiny3d_VertexFcolor(fr, fg, fb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
-    tiny3d_VertexPos(x0, y1, z0); tiny3d_VertexFcolor(fr, fg, fb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
-    tiny3d_VertexPos(x1, y0, z0); tiny3d_VertexFcolor(fr, fg, fb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
-    tiny3d_VertexPos(x0, y1, z0); tiny3d_VertexFcolor(fr, fg, fb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
-    tiny3d_VertexPos(x1, y1, z0); tiny3d_VertexFcolor(fr, fg, fb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
+    tiny3d_VertexPos(x1, y0, z0); tiny3d_VertexFcolor(fr, fg, fb, 1.0f);
+    tiny3d_VertexPos(x0, y0, z0); tiny3d_VertexFcolor(fr, fg, fb, 1.0f);
+    tiny3d_VertexPos(x0, y1, z0); tiny3d_VertexFcolor(fr, fg, fb, 1.0f);
+    tiny3d_VertexPos(x1, y0, z0); tiny3d_VertexFcolor(fr, fg, fb, 1.0f);
+    tiny3d_VertexPos(x0, y1, z0); tiny3d_VertexFcolor(fr, fg, fb, 1.0f);
+    tiny3d_VertexPos(x1, y1, z0); tiny3d_VertexFcolor(fr, fg, fb, 1.0f);
 
     float sr = r * 0.70f, sg = g * 0.70f, sb = b * 0.70f;
-    tiny3d_VertexPos(x1, y0, z1); tiny3d_VertexFcolor(sr, sg, sb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
-    tiny3d_VertexPos(x1, y0, z0); tiny3d_VertexFcolor(sr, sg, sb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
-    tiny3d_VertexPos(x1, y1, z0); tiny3d_VertexFcolor(sr, sg, sb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
-    tiny3d_VertexPos(x1, y0, z1); tiny3d_VertexFcolor(sr, sg, sb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
-    tiny3d_VertexPos(x1, y1, z0); tiny3d_VertexFcolor(sr, sg, sb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
-    tiny3d_VertexPos(x1, y1, z1); tiny3d_VertexFcolor(sr, sg, sb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
+    tiny3d_VertexPos(x1, y0, z1); tiny3d_VertexFcolor(sr, sg, sb, 1.0f);
+    tiny3d_VertexPos(x1, y0, z0); tiny3d_VertexFcolor(sr, sg, sb, 1.0f);
+    tiny3d_VertexPos(x1, y1, z0); tiny3d_VertexFcolor(sr, sg, sb, 1.0f);
+    tiny3d_VertexPos(x1, y0, z1); tiny3d_VertexFcolor(sr, sg, sb, 1.0f);
+    tiny3d_VertexPos(x1, y1, z0); tiny3d_VertexFcolor(sr, sg, sb, 1.0f);
+    tiny3d_VertexPos(x1, y1, z1); tiny3d_VertexFcolor(sr, sg, sb, 1.0f);
 
-    tiny3d_VertexPos(x0, y0, z0); tiny3d_VertexFcolor(sr, sg, sb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
-    tiny3d_VertexPos(x0, y0, z1); tiny3d_VertexFcolor(sr, sg, sb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
-    tiny3d_VertexPos(x0, y1, z1); tiny3d_VertexFcolor(sr, sg, sb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
-    tiny3d_VertexPos(x0, y0, z0); tiny3d_VertexFcolor(sr, sg, sb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
-    tiny3d_VertexPos(x0, y1, z1); tiny3d_VertexFcolor(sr, sg, sb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
-    tiny3d_VertexPos(x0, y1, z0); tiny3d_VertexFcolor(sr, sg, sb, 1.0f); tiny3d_VertexTexture(0.5f, 0.5f);
+    tiny3d_VertexPos(x0, y0, z0); tiny3d_VertexFcolor(sr, sg, sb, 1.0f);
+    tiny3d_VertexPos(x0, y0, z1); tiny3d_VertexFcolor(sr, sg, sb, 1.0f);
+    tiny3d_VertexPos(x0, y1, z1); tiny3d_VertexFcolor(sr, sg, sb, 1.0f);
+    tiny3d_VertexPos(x0, y0, z0); tiny3d_VertexFcolor(sr, sg, sb, 1.0f);
+    tiny3d_VertexPos(x0, y1, z1); tiny3d_VertexFcolor(sr, sg, sb, 1.0f);
+    tiny3d_VertexPos(x0, y1, z0); tiny3d_VertexFcolor(sr, sg, sb, 1.0f);
     tiny3d_End();
 }
 
@@ -128,26 +122,9 @@ static void draw_world_ground(void) {
 }
 
 int main(void) {
-    tiny3d_Init(2 * 1024 * 1024);
+    tiny3d_Init(1024 * 1024);
     ioPadInit(7);
     sysUtilRegisterCallback(0, sys_callback, NULL);
-
-    tiny3d_Clear(0xff1e2842, TINY3D_CLEAR_ALL);
-    tiny3d_Flip();
-
-    uint32_t *car_tex_mem = (uint32_t *)tiny3d_AllocTexture(CAR_TEX_W * CAR_TEX_H * 4);
-    uint32_t car_tex_off = 0;
-    if (car_tex_mem) {
-        memcpy(car_tex_mem, car_tex_argb, CAR_TEX_W * CAR_TEX_H * 4);
-        car_tex_off = tiny3d_TextureOffset(car_tex_mem);
-    }
-
-    uint32_t *white_tex_mem = (uint32_t *)tiny3d_AllocTexture(16 * 16 * 4);
-    uint32_t white_tex_off = 0;
-    if (white_tex_mem) {
-        for (int i = 0; i < 16 * 16; i++) white_tex_mem[i] = 0xFFFFFFFFU;
-        white_tex_off = tiny3d_TextureOffset(white_tex_mem);
-    }
 
     float player_x = 0.0f, player_y = 0.0f, player_z = 0.0f;
     float player_vy = 0.0f;
@@ -354,23 +331,13 @@ int main(void) {
             MatrixRotationX(cam_pitch)
         );
 
-        if (white_tex_off) {
-            tiny3d_SetTexture(0, white_tex_off, 16, 16, 64, TINY3D_TEX_FORMAT_A8R8G8B8, TEXTURE_LINEAR);
-        }
         tiny3d_SetMatrixModelView(&view);
         draw_world_ground();
 
         MATRIX m_car = MatrixMultiply(MatrixRotationY(car_yaw), MatrixTranslation(car_x, car_y, car_z));
         MATRIX mv_car = MatrixMultiply(m_car, view);
         tiny3d_SetMatrixModelView(&mv_car);
-        if (car_tex_off) {
-            tiny3d_SetTexture(0, car_tex_off, CAR_TEX_W, CAR_TEX_H, CAR_TEX_W * 4, TINY3D_TEX_FORMAT_A8R8G8B8, TEXTURE_LINEAR);
-        }
-        draw_mesh(car_verts, CAR_VERTS, car_indices, CAR_TRIS, car_tex_off ? 1 : 0);
-
-        if (white_tex_off) {
-            tiny3d_SetTexture(0, white_tex_off, 16, 16, 64, TINY3D_TEX_FORMAT_A8R8G8B8, TEXTURE_LINEAR);
-        }
+        draw_mesh_colored(car_verts, CAR_VERTS, car_indices, CAR_TRIS, 0.95f, 0.25f, 0.25f);
 
         if (!in_car && dist_to_car < 4.5f) {
             float bob = 2.6f + 0.25f * sinf(time_acc * 5.0f);
@@ -384,13 +351,13 @@ int main(void) {
             MATRIX m_pl = MatrixMultiply(MatrixRotationY(player_yaw), MatrixTranslation(player_x, player_y, player_z));
             MATRIX mv_pl = MatrixMultiply(m_pl, view);
             tiny3d_SetMatrixModelView(&mv_pl);
-            draw_mesh(player_verts, PLAYER_VERTS, player_indices, PLAYER_TRIS, 0);
+            draw_mesh_colored(player_verts, PLAYER_VERTS, player_indices, PLAYER_TRIS, 1.0f, 1.0f, 1.0f);
         }
 
         MATRIX m_jk = MatrixMultiply(MatrixRotationY(jack_yaw), MatrixTranslation(jack_x, jack_y, jack_z));
         MATRIX mv_jk = MatrixMultiply(m_jk, view);
         tiny3d_SetMatrixModelView(&mv_jk);
-        draw_mesh(jack_verts, JACK_VERTS, jack_indices, JACK_TRIS, 0);
+        draw_mesh_colored(jack_verts, JACK_VERTS, jack_indices, JACK_TRIS, 1.0f, 1.0f, 1.0f);
 
         tiny3d_Flip();
     }
