@@ -18,7 +18,7 @@ TITLE_ID	:= GTA600001
 CONTENTID	:= UP0001-$(TITLE_ID)_00-0000000000000001
 
 CFLAGS		:= -O2 -Wall -mhard-float -ffunction-sections -fdata-sections \
-		   -Iinclude -I$(PSL1GHT)/ppu/include -I$(PORTLIBS)/include
+		   -I. -I$(PSL1GHT)/ppu/include -I$(PORTLIBS)/include
 LDFLAGS		:= -mhard-float -L$(PSL1GHT)/ppu/lib -L$(PORTLIBS)/lib
 LIBS		:= -ltiny3d -lio -lsysutil -lsysmodule -lrsx -lgcm_sys -lm
 
@@ -28,7 +28,7 @@ OBJS		:= build/main.o
 
 all: $(TARGET).elf
 
-build/main.o: source/main.c include/assets_data.h
+build/main.o: main.c assets_data.h
 	@mkdir -p build
 	$(CC) $(CFLAGS) -c $< -o $@
 
@@ -41,8 +41,8 @@ clean:
 pkg: $(TARGET).elf
 	rm -rf build/pkg
 	mkdir -p build/pkg/USRDIR
-	cp pkgfiles/PARAM.SFO build/pkg/PARAM.SFO
-	cp pkgfiles/ICON0.PNG build/pkg/ICON0.PNG
+	cp PARAM.SFO build/pkg/PARAM.SFO
+	cp ICON0.PNG build/pkg/ICON0.PNG
 	make_self_npdrm $(TARGET).elf build/pkg/USRDIR/EBOOT.BIN $(CONTENTID)
 	pkg.py --contentid $(CONTENTID) build/pkg/ $(TARGET).pkg
 	ls -lh build/pkg/PARAM.SFO build/pkg/ICON0.PNG build/pkg/USRDIR/EBOOT.BIN $(TARGET).pkg
