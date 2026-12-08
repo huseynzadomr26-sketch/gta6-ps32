@@ -41,7 +41,7 @@ clean:
 pkg: $(TARGET).elf
 	rm -rf build/pkg
 	mkdir -p build/pkg/USRDIR
-	cp PARAM.SFO build/pkg/PARAM.SFO
+	sfo.py -f sfo.xml build/pkg/PARAM.SFO || sfo.py sfo.xml build/pkg/PARAM.SFO
 	cp ICON0.PNG build/pkg/ICON0.PNG
 	make_self_npdrm $(TARGET).elf build/pkg/USRDIR/EBOOT.BIN $(CONTENTID)
 	pkg.py --contentid $(CONTENTID) build/pkg/ $(TARGET).pkg
